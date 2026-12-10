@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#209CEE" />
+  <title>Offline · Check In/Out App</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      font-family: system-ui, -apple-system, sans-serif; background: #f3f4f6; color: #111827; text-align: center; padding: 1.5rem; box-sizing: border-box; }
+    @media (prefers-color-scheme: dark) { body { background: #111827; color: #f3f4f6; } }
+    img { width: 96px; height: 96px; border-radius: 22px; }
+    h1 { font-size: 1.5rem; margin: 1.25rem 0 .5rem; }
+    p { opacity: .75; margin: 0 0 1.5rem; }
+    button { font: inherit; padding: .75rem 1.5rem; border: 0; border-radius: .5rem; background: #209CEE; color: #fff; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/icons/icon-192.png" alt="" />
+    <h1>You're offline</h1>
+    <p>Check-ins need a connection. This page will reload when you're back online.</p>
+    <button onclick="location.reload()">Try again</button>
+  </main>
+  <script>window.addEventListener("online", () => location.reload());</script>
+</body>
+</html>
