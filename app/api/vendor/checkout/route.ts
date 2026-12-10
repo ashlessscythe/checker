@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireAdminAPI } from "@/lib/instantdb-admin";
+import {
+  consumeAll,
+  getClientIp,
+  publicRouteLimiters as L,
+  tooManyRequests,
+} from "@/lib/public-route-limits";
 import { getVendorLobbyEnabledFromDb } from "@/lib/kiosk-lobby-settings-server";
 import { VENDOR_CHECKOUT_CODE_LENGTH } from "@/lib/vendor-checkout-code";
 import {
@@ -32,6 +38,8 @@ export async function POST(req: Request) {
         { status: 403 }
       );
     }
+    const ip = getClientIp(req);
+    if (!consumeAll([[L.vendorCheckoutPerIp, ip]])) return tooManyRequests();
     const body = await req.json().catch(() => ({}));
     const mode = body?.mode as string | undefined;
 
@@ -43,6 +51,16 @@ export async function POST(req: Request) {
             error: `Enter your ${VENDOR_CHECKOUT_CODE_LENGTH}-digit checkout number (digits only).`,
           },
           { status: 400 }
+        );
+      }
+
+      const now = Date.now();
+      if (
+        L.vendorCheckoutCodeFailPerIp.isLimited(ip, now) ||
+        L.vendorCheckoutCodeFailGlobal.isLimited("global", now)
+      ) {
+        return tooManyRequests(
+          "Too many incorrect checkout numbers. Please ask a staff member for help."
         );
       }
 
@@ -63,6 +81,13 @@ export async function POST(req: Request) {
 
       const row = data.vendorCheckins?.[0];
       if (!row || row.checkedOutAt !== 0) {
+        consumeAll(
+          [
+            [L.vendorCheckoutCodeFailPerIp, ip],
+            [L.vendorCheckoutCodeFailGlobal, "global"],
+          ],
+          now
+        );
         return NextResponse.json(
           {
             error:
@@ -100,7 +125,6 @@ export async function POST(req: Request) {
         );
       }
 
-      const now = Date.now();
       await transactVendorCheckout({
         adminAPI,
         now,

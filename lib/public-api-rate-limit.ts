@@ -16,11 +16,17 @@ export function createRateLimiter(maxHits: number, windowMs: number) {
     return true;
   }
 
+  /** True when another hit would be refused (does not consume). */
+  function isLimited(id: string, now: number): boolean {
+    const cutoff = now - windowMs;
+    return (hitsById.get(id) ?? []).filter((t) => t > cutoff).length >= maxHits;
+  }
+
   function reset() {
     hitsById.clear();
   }
 
-  return { tryConsume, reset };
+  return { tryConsume, isLimited, reset };
 }
 
 export const API_KEY_RATE_LIMIT_MAX = 60;

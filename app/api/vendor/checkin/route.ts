@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireAdminAPI } from "@/lib/instantdb-admin";
+import {
+  consumeAll,
+  getClientIp,
+  publicRouteLimiters as L,
+  tooManyRequests,
+} from "@/lib/public-route-limits";
 import { getVendorLobbyEnabledFromDb } from "@/lib/kiosk-lobby-settings-server";
 import {
   findVendorListMatchByTypedName,
@@ -64,6 +70,9 @@ export async function POST(req: Request) {
         { error: "Vendor check-in is disabled." },
         { status: 403 }
       );
+    }
+    if (!consumeAll([[L.vendorCheckinPerIp, getClientIp(req)]])) {
+      return tooManyRequests();
     }
     const body = await req.json().catch(() => ({}));
 

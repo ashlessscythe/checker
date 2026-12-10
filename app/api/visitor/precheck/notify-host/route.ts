@@ -1,4 +1,9 @@
 import { NextResponse } from "next/server";
+import {
+  consumeAll,
+  publicRouteLimiters as L,
+  tooManyRequests,
+} from "@/lib/public-route-limits";
 import { notifyHostForPrecheckRequestIfConfigured } from "@/lib/visitor-precheck-notify-host";
 
 export const runtime = "nodejs";
@@ -14,6 +19,15 @@ export async function POST(req: Request) {
         { error: "Missing requestId or precheckToken." },
         { status: 400 }
       );
+    }
+
+    if (
+      !consumeAll([
+        [L.notifyHostPerRequest, requestId],
+        [L.notifyHostGlobal, "global"],
+      ])
+    ) {
+      return tooManyRequests();
     }
 
     await notifyHostForPrecheckRequestIfConfigured(requestId, {

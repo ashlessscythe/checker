@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireAdminAPI } from "@/lib/instantdb-admin";
+import {
+  consumeAll,
+  getClientIp,
+  publicRouteLimiters as L,
+  tooManyRequests,
+} from "@/lib/public-route-limits";
 import { signProtocolViewTicket } from "@/lib/visitor-precheck-protocol-view-ticket";
 
 const PROTOCOL_KEY = "default";
@@ -8,8 +14,11 @@ const PROTOCOL_KEY = "default";
  * Issues a short-lived ticket so the lobby kiosk can open the protocol PDF
  * without an invite token (see protocol-document GET).
  */
-export async function POST() {
+export async function POST(req: Request) {
   try {
+    if (!consumeAll([[L.protocolTicketPerIp, getClientIp(req)]])) {
+      return tooManyRequests();
+    }
     const adminAPI = requireAdminAPI();
     const data = await adminAPI.query({
       visitorProtocolDocuments: {

@@ -3,6 +3,12 @@ import { id, tx } from "@instantdb/admin";
 import { requireAdminAPI } from "@/lib/instantdb-admin";
 import { getVisitorGuestLobbyEnabledFromDb } from "@/lib/kiosk-lobby-settings-server";
 import { signPrecheckToken } from "@/lib/visitor-precheck-token";
+import {
+  consumeAll,
+  getClientIp,
+  publicRouteLimiters as L,
+  tooManyRequests,
+} from "@/lib/public-route-limits";
 import { notifyHostForPrecheckRequestIfConfigured } from "@/lib/visitor-precheck-notify-host";
 
 export const runtime = "nodejs";
@@ -76,6 +82,18 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: "Host and reason for visit are required." },
         { status: 400 }
+      );
+    }
+
+    if (
+      !consumeAll([
+        [L.kioskRegisterPerIp, getClientIp(req)],
+        [L.kioskRegisterPerEmail, email],
+        [L.kioskRegisterGlobal, "global"],
+      ])
+    ) {
+      return tooManyRequests(
+        "Too many visitor requests. Please try again in a few minutes or ask a staff member."
       );
     }
 
