@@ -20,11 +20,13 @@ Run in this order. Pushing perms before the backfill locks admins out of the adm
 |---|-----|-----|
 | 1 | Anonymous kiosk reads `users` (emails, barcodes) and `punches`, and creates `punches`, directly through the Instant client | Add a server-side kiosk check-in/lookup route, then lock `users`/`punches` view and create to admin |
 | 2 | `visitorPrecheckRequests` is publicly readable, so its PII can be enumerated | Move the pre-check page reads and writes to server routes, then restrict the rules |
-| 3 | A user can edit their own `barcode` | Add `newData.barcode == data.barcode` to the `users` update rule, or move barcode changes server-side |
+| 3 | ~~A user can edit their own `barcode`~~ | Rule added in `instant.perms.ts`; live once perms are pushed |
 | 4 | Rate limiters (`createRateLimiter`) are per process, so they are weaker on serverless | Use a shared store (Redis / Upstash / Instant) |
-| 5 | No restriction on creating new Instant attrs | Add an `attrs` create rule |
+| 5 | ~~No restriction on creating new Instant attrs~~ | `attrs` create rule added; live once perms are pushed |
 | 6 | No CSP header (only nosniff, X-Frame-Options, Referrer-Policy) | Add a CSP in report-only mode first, then enforce |
-| 7 | Rate limits missing on the kiosk-register, `complete` and vendor routes | Add limiters like the ones on `precheck/invite` |
+| 7 | ~~Rate limits missing on the kiosk-register, `complete` and vendor routes~~ | Added in `lib/public-route-limits.ts` (also send-pending-email, notify-host, protocol-view-ticket, and failed vendor checkout codes). Unused `complete` route removed |
+| 9 | Anonymous pre-check edits could change a pending row's `token`/`email`/barcode | Tightened `visitorPrecheckRequests` create/update rules; live once perms are pushed |
+| 10 | Host-review links never expire (they stop working once the request is no longer pending) | Add an expiry to `signHostPrecheckReviewToken` if long-lived links become a concern |
 | 8 | `users/import/template` GET is unauthenticated | Low risk (static CSV); guard it if it ever includes data |
 
 ## Housekeeping

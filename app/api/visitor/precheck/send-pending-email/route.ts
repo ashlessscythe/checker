@@ -5,6 +5,11 @@ import { visitorPrecheckDisplayName } from "@/lib/visitor-precheck-display";
 import { formatVisitorPrecheckWhen } from "@/lib/visitor-precheck-datetime";
 import { requireAdminAPI } from "@/lib/instantdb-admin";
 import { assertPrecheckLinkActive } from "@/lib/visitor-precheck-link-validation";
+import {
+  consumeAll,
+  publicRouteLimiters as L,
+  tooManyRequests,
+} from "@/lib/public-route-limits";
 
 export const runtime = "nodejs";
 
@@ -83,6 +88,15 @@ export async function POST(req: Request) {
         { error: "Token does not match this email address." },
         { status: 403 }
       );
+    }
+
+    if (
+      !consumeAll([
+        [L.pendingEmailPerToken, token],
+        [L.pendingEmailGlobal, "global"],
+      ])
+    ) {
+      return tooManyRequests();
     }
 
     const editUrl = `${appBaseUrl}/visitor/precheck?token=${encodeURIComponent(

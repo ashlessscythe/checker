@@ -27,7 +27,7 @@ const rules = {
     create:
       "isAdmin || (isSignedIn && newData.email == auth.email && newData.isAdmin == false && newData.isAuth == false)",
     update:
-      "isAdmin || (isSignedIn && auth.email == data.email && newData.isAdmin == data.isAdmin && newData.isAuth == data.isAuth && newData.email == data.email)",
+      "isAdmin || (isSignedIn && auth.email == data.email && newData.isAdmin == data.isAdmin && newData.isAuth == data.isAuth && newData.email == data.email && newData.barcode == data.barcode)",
     delete: "isAdmin",
   }),
   // Anonymous kiosk reads/creates punches directly (see README of residual risks).
@@ -52,14 +52,20 @@ const rules = {
   vendorReasons: publicReadAdminWrite,
   visitorPrecheckRequests: ns({
     view: "true",
-    create: "newData.status == 'pending'",
-    update: "isAdmin || (data.status == 'pending' && newData.status == 'pending')",
+    // Anonymous visitors create/edit their own pending row from the pre-check page.
+    // They must not change which token/email the row belongs to or set approval fields.
+    create:
+      "isAdmin || (newData.status == 'pending' && newData.visitorBarcode == '' && newData.visitorUserId == '')",
+    update:
+      "isAdmin || (data.status == 'pending' && newData.status == 'pending' && newData.token == data.token && newData.email == data.email && newData.visitorBarcode == data.visitorBarcode && newData.visitorUserId == data.visitorUserId)",
     delete: "isAdmin",
   }),
   visitorInvites: serverOnly,
   visitorProtocolDocuments: serverOnly,
   auditLogs: serverOnly,
   apiKeys: serverOnly,
+  // The schema is pushed with instant-cli; clients must not create new attributes.
+  attrs: { allow: { create: "false" } },
 } satisfies InstantRules;
 
 export default rules;

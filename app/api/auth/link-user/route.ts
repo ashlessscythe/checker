@@ -26,6 +26,15 @@ export async function POST(req: Request) {
     if (!authUser?.id || !email) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    // The link is one-to-one: if this auth user is already linked, leave it alone
+    // (re-linking another row would fail with record-not-unique).
+    const existing = (await adminAPI.query({
+      $users: { $: { where: { id: authUser.id } }, appUser: {} },
+    })) as { $users?: Array<{ appUser?: { id: string } | Array<{ id: string }> | null }> };
+    const linkedRow = existing.$users?.[0]?.appUser;
+    if (Array.isArray(linkedRow) ? linkedRow.length > 0 : linkedRow) {
+      return NextResponse.json({ ok: true, linked: true });
+    }
     const appUser = await findAppUserByEmail(adminAPI, email);
     if (!appUser) {
       return NextResponse.json({ ok: true, linked: false });
